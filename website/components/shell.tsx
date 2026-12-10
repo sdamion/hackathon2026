@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   Building2,
   Fingerprint,
@@ -8,7 +7,7 @@ import {
 
 export function Brand() {
   return (
-    <Link href="/" className="brand" aria-label="Trace home">
+    <a href="/" className="brand" aria-label="Trace home">
       <span className="brand-symbol">
         <span />
         <span />
@@ -16,7 +15,7 @@ export function Brand() {
         <span />
       </span>
       trace<span className="brand-period">.</span>
-    </Link>
+    </a>
   );
 }
 
@@ -26,18 +25,18 @@ export function Header({ active = "project" }: { active?: string }) {
       <div className="header-inner">
         <Brand />
         <nav aria-label="Main navigation">
-          <Link className={active === "project" ? "active" : ""} href="/">
+          <a className={active === "project" ? "active" : ""} href="/">
             The project
-          </Link>
-          <Link className={active === "ledger" ? "active" : ""} href="/ledger">
+          </a>
+          <a className={active === "ledger" ? "active" : ""} href="/ledger">
             Public ledger
-          </Link>
+          </a>
           <a href="/#how-it-works">How it works</a>
         </nav>
-        <Link className="organisation-link" href="/platform">
+        <a className="organisation-link" href="/platform">
           <Building2 size={16} />
           For organisations
-        </Link>
+        </a>
       </div>
     </header>
   );
@@ -52,7 +51,7 @@ export function Footer() {
       </div>
       <div>
         <span className="poc-label">Proof of concept</span>
-        <Link href="/admin">Owner dashboard</Link>
+        <a href="/admin">Owner dashboard</a>
         <a
           href="https://github.com/sdamion/hackathon2026"
           target="_blank"

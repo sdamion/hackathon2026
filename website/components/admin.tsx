@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import {
   CheckCircle2,
   Circle,
@@ -119,9 +118,9 @@ export function Admin() {
                 after Mollie confirms them.
               </p>
             )}
-            <Link className="text-button" href="/ledger">
+            <a className="text-button" href="/ledger">
               View the public ledger
-            </Link>
+            </a>
           </section>
         </div>
         <div className="section-title">

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   Blocks,
   Building2,
@@ -80,9 +79,9 @@ export default function PlatformPage() {
             on-chain refund receipts are future extensions.
           </p>
           <div>
-            <Link className="button primary" href="/">
+            <a className="button primary" href="/">
               Explore the fundraising example
-            </Link>
+            </a>
             <a
               className="button secondary"
               href="https://github.com/sdamion/hackathon2026"

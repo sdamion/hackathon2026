@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import {
   Check,
   CreditCard,
@@ -149,7 +148,7 @@ export function Fundraising() {
           <div role="status" className="notice payment-notice">
             <ReceiptText size={19} />
             {paymentNotice}
-            <Link href="/ledger">View ledger</Link>
+            <a href="/ledger">View ledger</a>
           </div>
         )}
         <section className="campaign-grid" aria-label="Support the garden">
@@ -324,9 +323,9 @@ export function Fundraising() {
               </span>
               <h2>Every contribution has a place.</h2>
             </div>
-            <Link className="button secondary" href="/ledger">
+            <a className="button secondary" href="/ledger">
               Open public ledger
-            </Link>
+            </a>
           </div>
           {error ? (
             <div className="notice">
@@ -469,9 +468,9 @@ export function Fundraising() {
             operator wallet’s addresses and fees. A recorded receipt is evidence
             of the recorded values, not independent proof of a card settlement.
           </p>
-          <Link className="button secondary full-width" href="/ledger">
+          <a className="button secondary full-width" href="/ledger">
             Explore the public ledger
-          </Link>
+          </a>
         </Modal>
       )}
     </>
