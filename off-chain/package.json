@@ -1,7 +1,7 @@
 {
   "name": "hackathon2026-off-chain",
   "version": "0.0.0",
-  "description": "Off-chain GiftCard bindings for hackathon2026 — importable as a library",
+  "description": "Off-chain GiftCard bindings for hackathon2026 \u2014 importable as a library",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -20,6 +20,7 @@
     "dist"
   ],
   "scripts": {
+    "audit:anchor": "node --import tsx src/audit-worker.ts",
     "bundle-blueprint": "node scripts/bundle-blueprint.mjs",
     "prebuild": "npm run bundle-blueprint",
     "build": "tsc",
