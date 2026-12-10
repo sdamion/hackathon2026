@@ -11,6 +11,7 @@ import {
 import { Footer, Header, money, Pill } from "./shell";
 import { fetchJson, type ServiceStatus } from "./use-ledger";
 import type { Receipt } from "@/lib/audit";
+import { Allocation } from "./allocation";
 
 type AdminData = ServiceStatus & {
   rows: Receipt[];
@@ -136,6 +137,10 @@ export function Admin() {
               <div key={row.reference}>
                 <span className="mono break-text">{row.reference}</span>
                 <strong>{money(row.amount_minor)}</strong>
+                <Allocation
+                  amountMinor={row.amount_minor}
+                  feeBudgetMinor={row.fee_budget_minor}
+                />
                 <span className="test-badge">{row.source_mode}</span>
                 <Pill status={row.status} />
               </div>

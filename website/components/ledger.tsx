@@ -12,7 +12,8 @@ import {
   Search,
   ShieldCheck,
 } from "lucide-react";
-import type { Receipt } from "@/lib/audit";
+import { contributionAllocation, type Receipt } from "@/lib/audit";
+import { Allocation } from "./allocation";
 import { Footer, Header, money, Pill } from "./shell";
 import { fetchJson, useLedger } from "./use-ledger";
 import { Modal } from "./modal";
@@ -101,9 +102,14 @@ export function Ledger() {
             <small>Live payments only</small>
           </div>
           <div>
-            <span>Contributions</span>
-            <strong>{data?.totals.count ?? "—"}</strong>
-            <small>Confirmed by Mollie</small>
+            <span>Project allocation</span>
+            <strong>{data ? money(data.totals.project_minor) : "—"}</strong>
+            <small>Before provider charges and refunds</small>
+          </div>
+          <div>
+            <span>Recordkeeping budget</span>
+            <strong>{data ? money(data.totals.fee_budget_minor) : "—"}</strong>
+            <small>Allocated · not the network fee</small>
           </div>
           <div>
             <span>Recorded on Cardano</span>
@@ -153,7 +159,9 @@ export function Ledger() {
             <thead>
               <tr>
                 <th>Transaction reference</th>
-                <th>Amount</th>
+                <th>Total paid</th>
+                <th>Project allocation</th>
+                <th>Fee budget</th>
                 <th>Payment confirmed</th>
                 <th>Cardano receipt</th>
                 <th>
@@ -181,6 +189,15 @@ export function Ledger() {
                     )}
                   </td>
                   <td className="table-amount">{money(row.amount_minor)}</td>
+                  <td>
+                    {money(
+                      contributionAllocation(
+                        row.amount_minor,
+                        row.fee_budget_minor,
+                      ).projectMinor,
+                    )}
+                  </td>
+                  <td>{money(row.fee_budget_minor)}</td>
                   <td>
                     {new Date(row.paid_at).toLocaleDateString("en-GB", {
                       day: "numeric",
@@ -245,8 +262,11 @@ export function Ledger() {
               Verification compares the reference, amount and issuing wallet
               with Cardano. It does not independently prove the card settlement,
               that every payment was included, or how funds were spent. The CSV
-              includes test/live labels and refund totals. Each verification
-              shows its network and confirmation count.
+              includes test/live labels, project allocations, fee budgets and
+              refund totals. Allocations are before payment-provider charges and
+              refunds. The chain verifies the total paid, while the allocation
+              is kept in the backend. Each verification shows its network and
+              confirmation count.
             </p>
           </div>
         </div>
@@ -278,7 +298,7 @@ export function Ledger() {
             </button>
             <hr />
             <div>
-              <span>Amount</span>
+              <span>Total paid · on-chain amount</span>
               <strong>{money(selected.amount_minor)}</strong>
             </div>
             <div>
@@ -292,6 +312,10 @@ export function Ledger() {
               </strong>
             </div>
           </div>
+          <Allocation
+            amountMinor={selected.amount_minor}
+            feeBudgetMinor={selected.fee_budget_minor}
+          />
           {verifying ? (
             <p className="notice" role="status">
               Checking Cardano…

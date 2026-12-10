@@ -10,6 +10,7 @@ Requires Node.js 24 and npm.
 npm ci
 npm run build
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_mixed_supernaut.sql
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_fee_budget.sql
 npm run dev
 ```
 
@@ -78,6 +79,10 @@ Under metadata label `1741`:
 ```
 
 This example represents EUR 25.00. The deployment uses EUR exclusively. No donor, campaign, card or Mollie identifier appears in that payload. Cardano still publishes ordinary inputs, outputs, addresses, fees and block data.
+
+The minimum contribution is €10, including a fixed €1 recordkeeping budget: €10 paid allocates €9 to the project and €1 to recording and network costs. The on-chain amount is the full payment; for €25, this is 2500 cents, while the backend shows €24 project allocation and €1 budget. The policy is stored per payment and copied to its receipt, so old records keep their original fee budget. CSV exports include both allocations. Project totals are before payment-provider charges and refunds, not a settlement balance.
+
+The budget stays with the merchant as an accounting allocation. It does not automatically transfer euros, buy ADA, or enforce an exact €1 network charge. The dedicated operator wallet pays the actual variable Cardano fee in ADA. No additional smart contract is required for this flow.
 
 Verification fetches the transaction, metadata, input addresses and latest block from Blockfrost. It checks the reference, integer amount, issuing address and network, then reports confirmations. Stored `confirmed` status means the transaction matched at its last check; use **Verify** for a fresh chain lookup. A one-block match is not a finality guarantee.
 

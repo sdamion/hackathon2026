@@ -4,6 +4,7 @@ export const payments = sqliteTable("payments", {
   reference: text("reference").primaryKey(),
   campaignId: text("campaign_id").notNull(),
   amountMinor: integer("amount_minor").notNull(),
+  feeBudgetMinor: integer("fee_budget_minor").notNull().default(0),
   currency: text("currency").notNull(),
   paymentId: text("payment_id").unique(),
   checkoutUrl: text("checkout_url"),
@@ -19,6 +20,7 @@ export const receipts = sqliteTable("receipts", {
     .primaryKey()
     .references(() => payments.reference),
   amountMinor: integer("amount_minor").notNull(),
+  feeBudgetMinor: integer("fee_budget_minor").notNull().default(0),
   currency: text("currency").notNull(),
   campaignId: text("campaign_id").notNull(),
   sourceMode: text("source_mode").notNull(),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   CreditCard,
@@ -14,9 +14,15 @@ import {
   Users,
 } from "lucide-react";
 import { campaign } from "@/lib/config";
-import { decimalAmount, parseAmount } from "@/lib/audit";
+import {
+  decimalAmount,
+  parseAmount,
+  MIN_CONTRIBUTION_MINOR,
+  MAX_CONTRIBUTION_MINOR,
+} from "@/lib/audit";
 import { Footer, Header, money, Pill, TrustStrip } from "./shell";
 import { Modal } from "./modal";
+import { Allocation } from "./allocation";
 import { ProjectStory } from "./project-story";
 import { fetchJson, useLedger } from "./use-ledger";
 
@@ -28,8 +34,15 @@ export function Fundraising() {
   const [busy, setBusy] = useState(false);
   const [requestId, setRequestId] = useState("");
   const [paymentNotice, setPaymentNotice] = useState("");
-  const total = data?.totals.total_minor ?? 0;
+  const total = data?.totals.project_minor ?? 0;
   const count = data?.totals.count ?? 0;
+  const previewAmount = useMemo(() => {
+    try {
+      return parseAmount(amount);
+    } catch {
+      return null;
+    }
+  }, [amount]);
 
   useEffect(() => {
     const reference = new URLSearchParams(location.search).get("payment");
@@ -173,9 +186,12 @@ export function Fundraising() {
             </div>
             <div className="raised">
               {data ? money(total) : "—"}
-              <span>raised</span>
+              <span>for the project</span>
             </div>
             <p className="goal">of our {money(campaign.goalMinor)} goal</p>
+            <p className="allocation-note">
+              Before payment-provider charges and refunds.
+            </p>
             <div
               className="progress-track"
               role="progressbar"
@@ -203,7 +219,7 @@ export function Fundraising() {
             </div>
             <hr />
             <label className="amount-label" htmlFor="donation-amount">
-              Every little bit makes a difference.
+              Choose your contribution. Minimum €10.
             </label>
             <div className="amount-choices">
               {["10", "25", "50", "100"].map((value) => (
@@ -221,6 +237,10 @@ export function Fundraising() {
               <span>€</span>
               <input
                 id="donation-amount"
+                type="number"
+                min={MIN_CONTRIBUTION_MINOR / 100}
+                max={MAX_CONTRIBUTION_MINOR / 100}
+                step="0.01"
                 inputMode="decimal"
                 value={amount}
                 onChange={(event) => chooseAmount(event.target.value)}
@@ -228,6 +248,9 @@ export function Fundraising() {
               />
               <span>EUR</span>
             </div>
+            {previewAmount != null && (
+              <Allocation amountMinor={previewAmount} />
+            )}
             <button
               className="button primary support-button"
               onClick={openDonation}
@@ -389,9 +412,16 @@ export function Fundraising() {
             Your contribution to {campaign.name}.
           </p>
           <div className="donation-summary">
-            <span>Your contribution</span>
+            <span>Total card payment</span>
             <strong>{money(parseAmount(amount))}</strong>
           </div>
+          <Allocation amountMinor={parseAmount(amount)} />
+          <p className="muted">
+            The €1 recordkeeping budget is included in your payment. It supports
+            recording and network costs; the actual Cardano fee varies and is
+            paid separately in ADA. Project allocation is before
+            payment-provider charges and refunds.
+          </p>
           <div className="modal-info">
             <ShieldCheck size={21} />
             <p>
@@ -444,6 +474,7 @@ export function Fundraising() {
             A €25 payment would produce this payload under Cardano metadata
             label 1741:
           </p>
+          <Allocation amountMinor={2500} />
           <pre className="payload-example">
             {
               '{\n  "transaction": "TX-<unique-reference>",\n  "amount": 2500\n}'

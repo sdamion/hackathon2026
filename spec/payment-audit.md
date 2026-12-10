@@ -4,6 +4,14 @@
 
 Fundraising is the first frontend for a reusable payment-to-Cardano receipt service. Card payments go to the merchant through Mollie; the operator pays Cardano fees separately. The app does not custody or move the donation on Cardano.
 
+## Contribution allocation
+
+New contributions have a €10 minimum and include a fixed €1 recordkeeping budget: a €10 card payment allocates €9 to the project and €1 to recording and network costs. This is a merchant accounting allocation, not an automatic bank split or EUR-to-ADA conversion. The actual Cardano fee varies and is paid in ADA from the dedicated operator wallet; it need not equal €1. Project figures are before payment-provider charges and refunds. The app does not claim that €1 always covers all costs or that unspent budget was charged by Cardano.
+
+Store the fee budget on the payment attempt when it is created, and copy it to the immutable receipt on confirmation. Historical records retain their original allocation (zero before this policy); replayed webhooks must never retrofit a charge. Project allocation is derived from total paid minus the stored fee budget. Checkout, the public ledger and CSV show both figures. Funding progress uses the project allocation, not the gross card payment. These are original allocations, not current settlement balances.
+
+The two-field on-chain payload continues to contain the full amount paid (1000 cents for a €10 payment). Fee and project allocations remain backend accounting fields and are not independently proved by the chain comparison.
+
 ## Receipt contract
 
 Each provider-confirmed paid transaction creates exactly one immutable receipt row and one queued Cardano transaction. The metadata under label 1741 has exactly two fields: `transaction` (an opaque UUID-based reference) and `amount` (an integer number of euro cents). Currency is fixed to EUR in this deployment. No donor name, email, card detail, campaign identifier, or provider payment identifier is included in that payload. Ordinary Cardano addresses, inputs, outputs, fees, and block data remain public.
@@ -12,7 +20,7 @@ Metadata is native Cardano functionality; no new smart contract is required. Exi
 
 ## Payment lifecycle
 
-1. Validate a decimal EUR amount, a UUID idempotency key, campaign, origin, and checkout request rate on the server.
+1. Validate a decimal EUR amount between €10.00 and €10,000.00 inclusive, a UUID idempotency key, campaign, origin, and checkout request rate on the server. The frontend uses the same amount limits.
 2. Save an attempt and create a Mollie credit-card payment using the same idempotency reference. Redirect to Mollie's hosted checkout; never collect card details in this app.
 3. On Mollie's webhook, fetch the known payment from Mollie's authenticated API. Match its ID, reference, amount, currency, and test/live mode against the stored attempt.
 4. Only a paid response creates a receipt, using an atomic, idempotent database batch. Return-page visits never assert payment success. Failed, expired, pending, and canceled attempts never create receipts.

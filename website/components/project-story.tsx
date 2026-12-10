@@ -6,6 +6,10 @@ import { money } from "./shell";
 
 const questions = [
   [
+    "How is my contribution allocated?",
+    "The minimum payment is €10. Each payment includes a €1 recordkeeping budget, so €10 allocates €9 to the project and €1 to recording and network costs. The Cardano transaction records the full amount paid. The actual network fee is paid separately in ADA and can differ from €1; project allocations are before payment-provider charges and refunds.",
+  ],
+  [
     "What is recorded on Cardano?",
     "An opaque transaction reference and the amount in euro cents. Your name, email and card details are not part of the receipt payload. Cardano’s normal wallet addresses and transaction fees remain public.",
   ],

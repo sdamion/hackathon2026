@@ -1016,7 +1016,7 @@ details[open] summary svg {
 }
 .ledger-metrics {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 27px 0;
@@ -1729,4 +1729,27 @@ select {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.allocation {
+  margin: 14px 0;
+  display: grid;
+  gap: 7px;
+  font-size: 0.875rem;
+}
+.allocation > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.allocation dt {
+  color: var(--muted);
+}
+.allocation dd {
+  margin: 0;
+  font-weight: 550;
+}
+.allocation-note {
+  font-size: 0.75rem;
+  margin: -7px 0 15px;
 }

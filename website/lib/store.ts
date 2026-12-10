@@ -4,6 +4,7 @@ export type PaymentRow = {
   reference: string;
   campaign_id: string;
   amount_minor: number;
+  fee_budget_minor: number;
   currency: string;
   payment_id: string | null;
   checkout_url: string | null;
@@ -23,7 +24,7 @@ export async function listReceipts(
 ): Promise<Receipt[]> {
   const result = await db
     .prepare(
-      "SELECT r.reference, r.amount_minor, r.currency, r.campaign_id, r.source_mode, r.paid_at, r.status, r.tx_hash, r.network, p.refunded_minor, p.charged_back_minor FROM receipts r JOIN payments p ON p.reference = r.reference ORDER BY r.paid_at DESC, r.reference LIMIT ? OFFSET ?",
+      "SELECT r.reference, r.amount_minor, r.fee_budget_minor, r.currency, r.campaign_id, r.source_mode, r.paid_at, r.status, r.tx_hash, r.network, p.refunded_minor, p.charged_back_minor FROM receipts r JOIN payments p ON p.reference = r.reference ORDER BY r.paid_at DESC, r.reference LIMIT ? OFFSET ?",
     )
     .bind(limit, offset)
     .all<Receipt>();

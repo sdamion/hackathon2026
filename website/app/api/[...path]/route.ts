@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import {
   CURRENCY,
+  FEE_BUDGET_MINOR,
   decimalAmount,
   ledgerCsv,
   METADATA_LABEL,
@@ -139,12 +140,13 @@ async function checkout(request: Request) {
   const mode = paymentMode(env.MOLLIE_API_KEY);
   await db
     .prepare(
-      "INSERT INTO payments (reference, campaign_id, amount_minor, currency, mode, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(reference) DO NOTHING",
+      "INSERT INTO payments (reference, campaign_id, amount_minor, fee_budget_minor, currency, mode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(reference) DO NOTHING",
     )
     .bind(
       reference,
       campaign.id,
       amountMinor,
+      FEE_BUDGET_MINOR,
       CURRENCY,
       mode,
       new Date().toISOString(),
@@ -213,7 +215,7 @@ async function handle(request: Request): Promise<Response> {
     const rows = await listReceipts(database(), 101, offset);
     const totals = await database()
       .prepare(
-        "SELECT COUNT(*) AS count, COALESCE(SUM(amount_minor), 0) AS total_minor, COALESCE(SUM(CASE WHEN status = 'confirmed' THEN 1 ELSE 0 END), 0) AS recorded FROM receipts WHERE source_mode = 'live'",
+        "SELECT COUNT(*) AS count, COALESCE(SUM(amount_minor), 0) AS total_minor, COALESCE(SUM(amount_minor - fee_budget_minor), 0) AS project_minor, COALESCE(SUM(fee_budget_minor), 0) AS fee_budget_minor, COALESCE(SUM(CASE WHEN status = 'confirmed' THEN 1 ELSE 0 END), 0) AS recorded FROM receipts WHERE source_mode = 'live'",
       )
       .first();
     return json({

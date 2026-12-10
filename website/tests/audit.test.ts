@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import {
   CURRENCY,
+  contributionAllocation,
   decimalAmount,
   ledgerCsv,
   matchesMetadata,
@@ -25,6 +26,7 @@ const reference = "TX-08ed2d36-1f24-4b9e-933c-ecbda10a67bb";
 const expected: PaymentRow = {
   reference,
   amount_minor: 2500,
+  fee_budget_minor: 100,
   currency: CURRENCY,
   campaign_id: "garden",
   payment_id: "tr_test123",
@@ -45,6 +47,7 @@ const paid: MolliePayment = {
 const receipt: Receipt = {
   reference,
   amount_minor: 2500,
+  fee_budget_minor: 100,
   currency: "EUR",
   campaign_id: "garden",
   source_mode: "test",
@@ -56,12 +59,12 @@ const receipt: Receipt = {
 
 function testDatabase() {
   const sqlite = new DatabaseSync(":memory:");
-  sqlite.exec(
-    readFileSync(
-      new URL("../drizzle/0000_mixed_supernaut.sql", import.meta.url),
-      "utf8",
-    ),
-  );
+  const migrations = new URL("../drizzle/", import.meta.url);
+  for (const file of readdirSync(migrations)
+    .filter((file) => file.endsWith(".sql"))
+    .sort()) {
+    sqlite.exec(readFileSync(new URL(file, migrations), "utf8"));
+  }
   function prepare(sql: string) {
     let values: (string | number | null)[] = [];
     return {
@@ -95,7 +98,7 @@ function testDatabase() {
   } as unknown as D1Database;
   sqlite
     .prepare(
-      "INSERT INTO payments (reference, campaign_id, amount_minor, currency, payment_id, checkout_url, status, mode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO payments (reference, campaign_id, amount_minor, currency, payment_id, checkout_url, status, mode, created_at, fee_budget_minor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .run(
       reference,
@@ -107,17 +110,21 @@ function testDatabase() {
       "open",
       "test",
       expected.created_at,
+      expected.fee_budget_minor,
     );
   return { db, sqlite };
 }
 
 test("amounts use exact integer cents and reject ambiguous or invalid inputs", () => {
   assert.equal(parseAmount("25.01"), 2501);
-  assert.equal(parseAmount("1.1"), 110);
+  assert.equal(parseAmount("10"), 1000);
+  assert.equal(parseAmount("10.01"), 1001);
   assert.equal(parseAmount("10000.00"), 1000000);
   assert.equal(decimalAmount(2501), "25.01");
   for (const value of [
     "0",
+    "1",
+    "9.99",
     "-1",
     "1e3",
     "25,50",
@@ -145,6 +152,42 @@ test("the on-chain payload contains only the opaque reference and integer amount
       email: "not-allowed@example.test",
     }),
   );
+});
+
+test("the included €1 budget leaves €9 from the minimum €10 contribution", () => {
+  assert.deepEqual(contributionAllocation(parseAmount("10")), {
+    projectMinor: 900,
+    feeBudgetMinor: 100,
+  });
+  assert.deepEqual(contributionAllocation(parseAmount("25.01")), {
+    projectMinor: 2401,
+    feeBudgetMinor: 100,
+  });
+  assert.deepEqual(contributionAllocation(2500, 0), {
+    projectMinor: 2500,
+    feeBudgetMinor: 0,
+  });
+  assert.throws(() => contributionAllocation(1000, 1001));
+  assert.throws(() => contributionAllocation(1000, -100));
+  assert.throws(() => contributionAllocation(1000.5));
+});
+
+test("fee policy is stored per receipt and never added to historical payments", async () => {
+  const { db, sqlite } = testDatabase();
+  try {
+    sqlite
+      .prepare("UPDATE payments SET fee_budget_minor = 0 WHERE reference = ?")
+      .run(reference);
+    const historical = await getPayment(db, reference);
+    assert(historical);
+    await recordProviderPayment(db, historical, paid);
+    await recordProviderPayment(db, expected, paid);
+    const rows = await listReceipts(db);
+    assert.equal(rows[0].fee_budget_minor, 0);
+    assert.equal(rows[0].amount_minor, 2500);
+  } finally {
+    sqlite.close();
+  }
 });
 
 test("Mollie checkout uses server-defined amounts and a stable idempotency reference", async (t) => {
@@ -190,6 +233,7 @@ test("only paid provider responses create receipts; webhook replays do not dupli
     assert.equal(rows.length, 1);
     assert.equal(rows[0].status, "queued");
     assert.equal(rows[0].amount_minor, 2500);
+    assert.equal(rows[0].fee_budget_minor, 100);
     assert.equal((await getPayment(db, reference))?.status, "paid");
   } finally {
     sqlite.close();
@@ -309,4 +353,5 @@ test("CSV exports retain exact cents, test labels and chain references", () => {
   assert(csv.includes('"' + reference + '"'));
   assert(csv.includes('"' + receipt.tx_hash + '"'));
   assert(!csv.includes("payment_id"));
+  assert(csv.endsWith('"2400","100"'));
 });

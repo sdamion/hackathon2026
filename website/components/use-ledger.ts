@@ -12,7 +12,13 @@ export type ServiceStatus = {
 type LedgerData = {
   rows: Receipt[];
   nextOffset: number | null;
-  totals: { count: number; total_minor: number; recorded: number };
+  totals: {
+    count: number;
+    total_minor: number;
+    project_minor: number;
+    fee_budget_minor: number;
+    recorded: number;
+  };
 };
 
 export async function fetchJson<T>(
