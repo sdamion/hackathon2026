@@ -26,7 +26,7 @@ export async function recordProviderPayment(
     statements.push(
       db
         .prepare(
-          "INSERT INTO receipts (reference, amount_minor, fee_budget_minor, currency, campaign_id, source_mode, paid_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(reference) DO NOTHING",
+          "INSERT INTO receipts (reference, amount_minor, fee_budget_minor, currency, campaign_id, source_mode, paid_at, record_format) VALUES (?, ?, ?, ?, ?, ?, ?, 'inline-datum-v1') ON CONFLICT(reference) DO NOTHING",
         )
         .bind(
           saved.reference,

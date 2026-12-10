@@ -46,6 +46,7 @@ const paid: MolliePayment = {
 };
 const receipt: Receipt = {
   reference,
+  record_format: "metadata-v1",
   amount_minor: 2500,
   fee_budget_minor: 100,
   currency: "EUR",
@@ -354,4 +355,125 @@ test("CSV exports retain exact cents, test labels and chain references", () => {
   assert(csv.includes('"' + receipt.tx_hash + '"'));
   assert(!csv.includes("payment_id"));
   assert(csv.endsWith('"2400","100"'));
+});
+
+test("contract objects require the trusted token, inline datum, issuer and exact amount", async (t) => {
+  const policy = "b".repeat(56);
+  const objectReceipt: Receipt = {
+    ...receipt,
+    record_format: "inline-datum-v1",
+  };
+  const env = {
+    BLOCKFROST_PROJECT_ID: "preview_example",
+    CARDANO_NETWORK: "preview" as const,
+    CARDANO_OPERATOR_ADDRESS: "operator",
+    CARDANO_RECEIPT_POLICY_ID: policy,
+    CARDANO_RECEIPT_ADDRESS: "contract",
+  };
+  const validOutput = {
+    address: "contract",
+    output_index: 0,
+    amount: [
+      { unit: "lovelace", quantity: "2000000" },
+      { unit: policy + "c".repeat(64), quantity: "1" },
+    ],
+    inline_datum: "d879",
+    data_hash: "d".repeat(64),
+    reference_script_hash: null,
+  };
+  const validDatum = {
+    constructor: 0,
+    fields: [{ bytes: Buffer.from(reference).toString("hex") }, { int: 2500 }],
+  };
+  let outputs: unknown[] = [validOutput];
+  let datum: unknown = validDatum;
+  let issuer = "operator";
+  let validContract = true;
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    assert(
+      !url.endsWith("/metadata"),
+      "an object receipt must never fall back to metadata",
+    );
+    if (url.includes("/scripts/datum/"))
+      return Response.json({ json_value: datum });
+    if (url.endsWith("/utxos"))
+      return Response.json({ inputs: [{ address: issuer }], outputs });
+    if (url.endsWith("/blocks/latest")) return Response.json({ height: 110 });
+    return Response.json({ block_height: 100, valid_contract: validContract });
+  });
+  const result = await verifyReceipt(env, objectReceipt);
+  assert(result.verified);
+  assert.equal(result.outputReference, receipt.tx_hash + "#0");
+  assert.equal(result.receiptToken, policy + "c".repeat(64));
+  for (const invalid of [
+    { ...validOutput, address: "counterfeit" },
+    { ...validOutput, inline_datum: null },
+    { ...validOutput, reference_script_hash: "script" },
+    { ...validOutput, amount: [validOutput.amount[0]] },
+    {
+      ...validOutput,
+      amount: [validOutput.amount[0], { unit: "a".repeat(120), quantity: "1" }],
+    },
+    {
+      ...validOutput,
+      amount: [
+        validOutput.amount[0],
+        { ...validOutput.amount[1], quantity: "2" },
+      ],
+    },
+    {
+      ...validOutput,
+      amount: [...validOutput.amount, { unit: "a".repeat(120), quantity: "1" }],
+    },
+  ]) {
+    outputs = [invalid];
+    assert.equal((await verifyReceipt(env, objectReceipt)).state, "mismatch");
+  }
+  outputs = [validOutput, validOutput];
+  assert.equal((await verifyReceipt(env, objectReceipt)).verified, false);
+  outputs = [validOutput];
+  for (const invalid of [
+    null,
+    {},
+    { ...validDatum, constructor: 1 },
+    { ...validDatum, fields: [validDatum.fields[0], { int: 2501 }] },
+    { ...validDatum, fields: [{ bytes: "00" }, { int: 2500 }] },
+    {
+      ...validDatum,
+      fields: [...validDatum.fields, { bytes: "private-data" }],
+    },
+    { ...validDatum, fields: [null, { int: 2500 }] },
+  ]) {
+    datum = invalid;
+    assert.equal((await verifyReceipt(env, objectReceipt)).verified, false);
+  }
+  datum = validDatum;
+  issuer = "other";
+  assert.equal((await verifyReceipt(env, objectReceipt)).verified, false);
+  issuer = "operator";
+  validContract = false;
+  assert.equal((await verifyReceipt(env, objectReceipt)).verified, false);
+  assert.equal(
+    (
+      await verifyReceipt(
+        { ...env, CARDANO_RECEIPT_POLICY_ID: undefined },
+        objectReceipt,
+      )
+    ).state,
+    "unavailable",
+  );
+});
+
+test("new payments queue contract objects while historical metadata is never reissued", async () => {
+  const { db, sqlite } = testDatabase();
+  try {
+    await recordProviderPayment(db, expected, paid);
+    assert.equal((await listReceipts(db))[0].record_format, "inline-datum-v1");
+    sqlite.exec("UPDATE receipts SET record_format = 'metadata-v1'");
+    await recordProviderPayment(db, expected, paid);
+    assert.equal((await listReceipts(db))[0].record_format, "metadata-v1");
+    assert.equal(await claimReceipt(db, "preview"), null);
+  } finally {
+    sqlite.close();
+  }
 });

@@ -8,6 +8,8 @@ declare namespace Cloudflare {
     AUDIT_WORKER_TOKEN?: string;
     BLOCKFROST_PROJECT_ID?: string;
     CARDANO_OPERATOR_ADDRESS?: string;
+    CARDANO_RECEIPT_POLICY_ID?: string;
+    CARDANO_RECEIPT_ADDRESS?: string;
     CARDANO_NETWORK?: "preview" | "preprod" | "mainnet";
   }
 }

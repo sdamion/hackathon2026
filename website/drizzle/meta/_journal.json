@@ -15,6 +15,13 @@
       "when": 1796911484176,
       "tag": "0001_fee_budget",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796918240660,
+      "tag": "0002_yielding_microchip",
+      "breakpoints": true
     }
   ]
 }

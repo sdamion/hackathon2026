@@ -24,6 +24,7 @@ export const receipts = sqliteTable("receipts", {
   currency: text("currency").notNull(),
   campaignId: text("campaign_id").notNull(),
   sourceMode: text("source_mode").notNull(),
+  recordFormat: text("record_format").notNull().default("metadata-v1"),
   paidAt: text("paid_at").notNull(),
   status: text("status").notNull().default("queued"),
   txHash: text("tx_hash").unique(),

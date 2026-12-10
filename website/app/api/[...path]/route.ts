@@ -4,9 +4,8 @@ import {
   FEE_BUDGET_MINOR,
   decimalAmount,
   ledgerCsv,
-  METADATA_LABEL,
   parseAmount,
-  receiptMetadata,
+  receiptObject,
   REFERENCE_PATTERN,
   type Receipt,
 } from "@/lib/audit";
@@ -85,6 +84,8 @@ function status() {
     cardano: Boolean(
       env.BLOCKFROST_PROJECT_ID &&
       env.CARDANO_OPERATOR_ADDRESS &&
+      env.CARDANO_RECEIPT_POLICY_ID &&
+      env.CARDANO_RECEIPT_ADDRESS &&
       env.AUDIT_WORKER_TOKEN,
     ),
     network: env.CARDANO_NETWORK ?? "preview",
@@ -297,7 +298,7 @@ async function handle(request: Request): Promise<Response> {
     return webhook(request);
   if (request.method === "POST" && path.startsWith("anchor/")) {
     await worker(request);
-    if (!env.BLOCKFROST_PROJECT_ID || !env.CARDANO_OPERATOR_ADDRESS)
+    if (!status().cardano)
       throw new HttpError(
         503,
         "Configure the Cardano provider and operator address first.",
@@ -308,8 +309,9 @@ async function handle(request: Request): Promise<Response> {
       const receipt = await claimReceipt(db, network);
       return json({
         receipt,
-        label: METADATA_LABEL,
-        metadata: receipt ? receiptMetadata(receipt) : null,
+        object: receipt ? receiptObject(receipt) : null,
+        policyId: env.CARDANO_RECEIPT_POLICY_ID,
+        contractAddress: env.CARDANO_RECEIPT_ADDRESS,
         network,
         operatorAddress: env.CARDANO_OPERATOR_ADDRESS,
       });

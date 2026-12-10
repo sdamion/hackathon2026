@@ -8,6 +8,7 @@ export const REFERENCE_PATTERN =
 
 export type Receipt = {
   reference: string;
+  record_format: "metadata-v1" | "inline-datum-v1";
   amount_minor: number;
   fee_budget_minor: number;
   currency: string;
@@ -66,6 +67,44 @@ export function receiptMetadata(
   return { transaction: receipt.reference, amount: receipt.amount_minor };
 }
 
+export function receiptObject(
+  receipt: Pick<Receipt, "reference" | "amount_minor">,
+) {
+  receiptMetadata(receipt);
+  if (
+    receipt.amount_minor < MIN_CONTRIBUTION_MINOR ||
+    receipt.amount_minor > MAX_CONTRIBUTION_MINOR
+  )
+    throw new Error("Invalid receipt amount.");
+  return { receipt_id: receipt.reference, amount_minor: receipt.amount_minor };
+}
+
+export function matchesReceiptDatum(
+  receipt: Pick<Receipt, "reference" | "amount_minor">,
+  value: unknown,
+): boolean {
+  if (!value || typeof value !== "object") return false;
+  const data = value as {
+    constructor?: unknown;
+    fields?: { bytes?: unknown; int?: unknown }[];
+  };
+  const expectedHex = Array.from(
+    new TextEncoder().encode(receipt.reference),
+    (b) => b.toString(16).padStart(2, "0"),
+  ).join("");
+  return (
+    Object.keys(data).length === 2 &&
+    data.constructor === 0 &&
+    Array.isArray(data.fields) &&
+    data.fields.length === 2 &&
+    data.fields.every((f) => f && typeof f === "object" && !Array.isArray(f)) &&
+    Object.keys(data.fields[0]).length === 1 &&
+    Object.keys(data.fields[1]).length === 1 &&
+    data.fields[0].bytes === expectedHex &&
+    data.fields[1].int === receipt.amount_minor
+  );
+}
+
 export function matchesMetadata(
   receipt: Pick<Receipt, "reference" | "amount_minor">,
   value: unknown,
@@ -85,6 +124,7 @@ export function ledgerCsv(rows: Receipt[]): string {
     "amount_minor",
     "currency",
     "payment_mode",
+    "record_format",
     "paid_at",
     "audit_status",
     "cardano_tx_hash",
@@ -103,6 +143,7 @@ export function ledgerCsv(rows: Receipt[]): string {
       r.amount_minor,
       r.currency,
       r.source_mode,
+      r.record_format,
       r.paid_at,
       r.status,
       r.tx_hash,

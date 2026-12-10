@@ -14,7 +14,7 @@ The two-field on-chain payload continues to contain the full amount paid (1000 c
 
 ## Receipt contract
 
-Each provider-confirmed paid transaction creates exactly one immutable receipt row and one queued Cardano transaction. The metadata under label 1741 has exactly two fields: `transaction` (an opaque UUID-based reference) and `amount` (an integer number of euro cents). Currency is fixed to EUR in this deployment. No donor name, email, card detail, campaign identifier, or provider payment identifier is included in that payload. Ordinary Cardano addresses, inputs, outputs, fees, and block data remain public.
+Each provider-confirmed paid transaction creates exactly one immutable receipt row and one queued Cardano transaction. New receipts use the immutable inline object contract specified in [receipt-object.md](receipt-object.md): exactly `receipt_id` (an opaque UUID-based reference) and `amount_minor` (integer EUR cents), with an authorised receipt NFT. Metadata label 1741 is verified only for explicitly marked historical rows. Currency is fixed to EUR in this deployment. No donor name, email, card detail, campaign identifier, or provider payment identifier is included in that payload. Ordinary Cardano addresses, inputs, outputs, fees, and block data remain public.
 
 Metadata is native Cardano functionality; no new smart contract is required. Existing gift-card scaffolding is not used by the audit flow. If contract functionality is added, its sole implementation source remains input-output-hk/contracts-library. Reviewed upstream: `34747a100eb1be1c0477eec2ff09c2e76b9c614e`, including its README, smart-wallet specification, and MeshJS common utilities. No unrelated contract source is introduced.
 
@@ -28,7 +28,7 @@ Metadata is native Cardano functionality; no new smart contract is required. Exi
 
 ## Cardano lifecycle
 
-A separate Node.js worker holds the operator signing key outside the website runtime. A bearer-token-protected endpoint leases one queued receipt at a time. The worker persists signed CBOR and its hash before submitting, and retries the same bytes after a crash. It does not rebuild a prepared receipt into a different transaction. The server verifies the indexed transaction's metadata and issuing input address before reporting a match. Confirmation counts are shown; a match at one block is not a guarantee of final settlement. An expired transaction requires explicit operator recovery, not an automatic duplicate receipt.
+A separate Node.js worker holds the operator signing key outside the website runtime. A bearer-token-protected endpoint leases one queued receipt at a time. The worker persists signed CBOR and its hash before submitting, and retries the same bytes after a crash. It does not rebuild a prepared receipt into a different transaction. The server verifies the indexed transaction's inline datum, trusted receipt NFT, contract output and issuing input address before reporting a match. Confirmation counts are shown; a match at one block is not a guarantee of final settlement. An expired transaction requires explicit operator recovery, not an automatic duplicate receipt.
 
 Receipts progress through queued, prepared, submitted, and confirmed. Amount, reference, currency, and paid time have no update/delete API. The backend remains mutable infrastructure: chain comparison exposes edits to recorded fields, but cannot independently prove provider truth, omissions, current refunds, or completeness of a selectively exported list.
 

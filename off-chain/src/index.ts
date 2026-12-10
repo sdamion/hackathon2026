@@ -7,3 +7,5 @@
 // environment variables) live behind the "hackathon2026-off-chain/node"
 // subpath so they never reach a browser bundle.
 export * from "./contract.js";
+
+export * from "./audit-transaction.js";

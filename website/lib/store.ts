@@ -24,7 +24,7 @@ export async function listReceipts(
 ): Promise<Receipt[]> {
   const result = await db
     .prepare(
-      "SELECT r.reference, r.amount_minor, r.fee_budget_minor, r.currency, r.campaign_id, r.source_mode, r.paid_at, r.status, r.tx_hash, r.network, p.refunded_minor, p.charged_back_minor FROM receipts r JOIN payments p ON p.reference = r.reference ORDER BY r.paid_at DESC, r.reference LIMIT ? OFFSET ?",
+      "SELECT r.reference, r.record_format, r.amount_minor, r.fee_budget_minor, r.currency, r.campaign_id, r.source_mode, r.paid_at, r.status, r.tx_hash, r.network, p.refunded_minor, p.charged_back_minor FROM receipts r JOIN payments p ON p.reference = r.reference ORDER BY r.paid_at DESC, r.reference LIMIT ? OFFSET ?",
     )
     .bind(limit, offset)
     .all<Receipt>();
@@ -49,7 +49,7 @@ export async function claimReceipt(db: D1Database, network: string) {
   const now = Math.floor(Date.now() / 1000);
   return db
     .prepare(
-      "UPDATE receipts SET lease_token = ?, lease_until = ?, network = COALESCE(network, ?) WHERE reference = (SELECT reference FROM receipts WHERE status != 'confirmed' AND lease_until < ? AND (network IS NULL OR network = ?) AND NOT EXISTS (SELECT 1 FROM receipts WHERE lease_until >= ? AND status != 'confirmed') ORDER BY CASE WHEN signed_cbor IS NOT NULL THEN 0 ELSE 1 END, paid_at LIMIT 1) RETURNING *",
+      "UPDATE receipts SET lease_token = ?, lease_until = ?, network = COALESCE(network, ?) WHERE reference = (SELECT reference FROM receipts WHERE record_format = 'inline-datum-v1' AND status != 'confirmed' AND lease_until < ? AND (network IS NULL OR network = ?) AND NOT EXISTS (SELECT 1 FROM receipts WHERE lease_until >= ? AND status != 'confirmed') ORDER BY CASE WHEN signed_cbor IS NOT NULL THEN 0 ELSE 1 END, paid_at LIMIT 1) RETURNING *",
     )
     .bind(crypto.randomUUID(), now + 300, network, now, network, now)
     .first<ClaimedReceipt>();

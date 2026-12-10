@@ -23,6 +23,9 @@ type Verification = {
   message: string;
   confirmations?: number;
   metadata?: unknown;
+  object?: unknown;
+  outputReference?: string;
+  receiptToken?: string;
   explorerUrl?: string;
   state: string;
 };
@@ -87,7 +90,8 @@ export function Ledger() {
               every contribution.
             </h1>
             <p>
-              One payment. One reference. A record you can compare with Cardano.
+              One payment. One receipt object. A record you can compare with
+              Cardano.
             </p>
           </div>
           <a className="button secondary" href="/api/export">
@@ -259,14 +263,15 @@ export function Ledger() {
           <div>
             <h3>Verify the record. Understand what it proves.</h3>
             <p>
-              Verification compares the reference, amount and issuing wallet
-              with Cardano. It does not independently prove the card settlement,
-              that every payment was included, or how funds were spent. The CSV
-              includes test/live labels, project allocations, fee budgets and
-              refund totals. Allocations are before payment-provider charges and
-              refunds. The chain verifies the total paid, while the allocation
-              is kept in the backend. Each verification shows its network and
-              confirmation count.
+              Verification checks the embedded object, authorised receipt token,
+              contract address and issuing wallet on Cardano. It does not
+              independently prove the card settlement, that every payment was
+              included, or how funds were spent. The CSV includes test/live
+              labels, project allocations, fee budgets and refund totals.
+              Allocations are before payment-provider charges and refunds. The
+              chain verifies the total paid, while the allocation is kept in the
+              backend. Each verification shows its network and confirmation
+              count.
             </p>
           </div>
         </div>
@@ -297,6 +302,14 @@ export function Ledger() {
               {copied ? "Copied" : "Copy reference"}
             </button>
             <hr />
+            <div>
+              <span>Record format</span>
+              <strong>
+                {selected.record_format === "inline-datum-v1"
+                  ? "Contract object"
+                  : "Legacy metadata"}
+              </strong>
+            </div>
             <div>
               <span>Total paid · on-chain amount</span>
               <strong>{money(selected.amount_minor)}</strong>
@@ -353,9 +366,18 @@ export function Ledger() {
               {verifyError}
             </p>
           )}
-          {verification?.metadata != null && (
+          {verification?.outputReference && (
+            <p className="mono break-text">
+              Contract output: {verification.outputReference}
+            </p>
+          )}
+          {(verification?.object ?? verification?.metadata) != null && (
             <pre className="payload-example">
-              {JSON.stringify(verification.metadata, null, 2)}
+              {JSON.stringify(
+                verification?.object ?? verification?.metadata,
+                null,
+                2,
+              )}
             </pre>
           )}
           {verification?.explorerUrl && (

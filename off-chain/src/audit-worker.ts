@@ -2,7 +2,10 @@ import { config } from "dotenv";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { BlockfrostProvider, MeshWallet, resolveTxHash } from "@meshsdk/core";
-import { prepareAuditTransaction } from "./audit-transaction.js";
+import {
+  prepareAuditTransaction,
+  receiptContract,
+} from "./audit-transaction.js";
 
 config({
   path: [
@@ -21,8 +24,9 @@ type Claim = {
   } | null;
   network: string;
   operatorAddress: string;
-  label: number;
-  metadata: { transaction: string; amount: number } | null;
+  policyId: string;
+  contractAddress: string;
+  object: { receipt_id: string; amount_minor: number } | null;
 };
 
 class WorkerError extends Error {}
@@ -62,6 +66,21 @@ async function main() {
     console.log(address);
     return;
   }
+  const contract = receiptContract(address);
+  if (process.argv.includes("--contract")) {
+    console.log(
+      JSON.stringify(
+        {
+          CARDANO_OPERATOR_ADDRESS: address,
+          CARDANO_RECEIPT_POLICY_ID: contract.policyId,
+          CARDANO_RECEIPT_ADDRESS: contract.address,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
   const site = new URL(required("AUDIT_SITE_URL"));
   if (
     site.protocol !== "https:" &&
@@ -95,9 +114,14 @@ async function main() {
       console.log("No available receipts.");
       return;
     }
-    if (claim.network !== network || claim.operatorAddress !== address)
+    if (
+      claim.network !== network ||
+      claim.operatorAddress !== address ||
+      claim.policyId !== contract.policyId ||
+      claim.contractAddress !== contract.address
+    )
       throw new WorkerError(
-        "The site and operator wallet must use the same network and address.",
+        "The site and operator wallet must use the same network, issuer and receipt contract.",
       );
     const receipt = claim.receipt;
     const lease = {
@@ -120,8 +144,7 @@ async function main() {
         wallet,
         utxos,
         network,
-        label: claim.label,
-        metadata: claim.metadata!,
+        object: claim.object!,
         fetcher: provider,
       });
       signed = prepared.signedCbor;

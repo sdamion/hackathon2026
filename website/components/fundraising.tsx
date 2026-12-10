@@ -471,13 +471,12 @@ export function Fundraising() {
             Illustrative example · not an on-chain record
           </span>
           <p className="modal-subtitle">
-            A €25 payment would produce this payload under Cardano metadata
-            label 1741:
+            A €25 payment creates this object inside a Cardano contract output:
           </p>
           <Allocation amountMinor={2500} />
           <pre className="payload-example">
             {
-              '{\n  "transaction": "TX-<unique-reference>",\n  "amount": 2500\n}'
+              '{\n  "receipt_id": "TX-<unique-reference>",\n  "amount_minor": 2500\n}'
             }
           </pre>
           <div className="receipt-features">

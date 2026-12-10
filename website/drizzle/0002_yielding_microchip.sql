@@ -1,0 +1,1 @@
+ALTER TABLE `receipts` ADD `record_format` text DEFAULT 'metadata-v1' NOT NULL;

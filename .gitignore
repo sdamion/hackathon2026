@@ -23,3 +23,10 @@ off-chain/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Generated CIP-57 blueprints
+/on-chain/plutus.json
+/blueprint/plutus.json
+
+/devnet/logs/
+/devnet/yaci-cli.history

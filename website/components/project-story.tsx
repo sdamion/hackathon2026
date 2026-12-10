@@ -7,15 +7,15 @@ import { money } from "./shell";
 const questions = [
   [
     "How is my contribution allocated?",
-    "The minimum payment is €10. Each payment includes a €1 recordkeeping budget, so €10 allocates €9 to the project and €1 to recording and network costs. The Cardano transaction records the full amount paid. The actual network fee is paid separately in ADA and can differ from €1; project allocations are before payment-provider charges and refunds.",
+    "The minimum payment is €10. Each payment includes a €1 recordkeeping budget, so €10 allocates €9 to the project and €1 to recording and network costs. The Cardano transaction records the full amount paid. The actual network fee is paid separately in ADA and can differ from €1. Each object also permanently locks an ADA deposit; project allocations are before payment-provider charges and refunds.",
   ],
   [
     "What is recorded on Cardano?",
-    "An opaque transaction reference and the amount in euro cents. Your name, email and card details are not part of the receipt payload. Cardano’s normal wallet addresses and transaction fees remain public.",
+    "A receipt object containing only an opaque ID and the amount in euro cents, embedded in a contract output. An authorised receipt token identifies it, and the contract prevents later edits or removal. Your name, email and card details are not part of the receipt payload. Cardano’s normal wallet addresses and transaction fees remain public.",
   ],
   [
     "Do I need a crypto wallet?",
-    "No. You pay by card through Mollie. The organiser’s separate wallet pays the Cardano transaction fee.",
+    "No. You pay by card through Mollie. The organiser’s separate wallet pays the Cardano transaction fee and the ADA deposit permanently locked with each object.",
   ],
   [
     "What can I verify?",
